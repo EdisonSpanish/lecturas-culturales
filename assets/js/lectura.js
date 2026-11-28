@@ -127,7 +127,7 @@
     main.appendChild(el('div', { class: 'bloque acceso-gate', lang: 'en' }, [
       el('p', { class: 'acceso-icono', text: '🔒' }),
       el('h2', {}, ['Included for Edison Spanish students · ', el('a', { href: 'https://www.edisonspanish.com/', text: 'Book a trial class' })]),
-      el('p', {}, [el('a', { href: '#acceso', 'data-acceso-abrir': '', text: 'Already a student? Enter password' })])
+      el('p', {}, [el('a', { href: '#acceso', 'data-acceso-abrir': '', text: 'Already a student? Log in' })])
     ]));
     document.addEventListener('acceso:entrada', function () { location.reload(); }, { once: true });
   }
@@ -590,9 +590,10 @@
         el('h3', { id: 'ejh-' + id }, [el('span', { class: 'num', text: num + '.' }), ej.titulo || '']),
         el('p', { class: 'consigna', text: ej.consigna || '' })
       ]);
+      var ultimo = 0;
       var api = {
-        listo: function () { hecho(id, esExtra); },
-        puntos: function (n) { puntos(id, n); },
+        listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1 } })); },
+        puntos: function (n) { ultimo = n; puntos(id, n); },
         reiniciar: function () { var nueva = pintar(ej, num, esExtra); caja.replaceWith(nueva); var h = nueva.querySelector('h3'); h.setAttribute('tabindex', '-1'); h.focus(); }
       };
       TIPOS[ej.tipo](caja, ej, L, api);
