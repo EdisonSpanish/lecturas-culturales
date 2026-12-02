@@ -52,6 +52,11 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  function claveBaraja(ej, api) { return (api && api.clave) || ej.id; }
+  function itemsDe(ej, api) {
+    var a = ej.items || [];
+    return (api && api.ronda > 1) ? barajar(a, claveBaraja(ej, api)) : a.slice();
+  }
   function imagen(base, img, cls) {
     var pic = el('picture');
     if (img.webp) pic.appendChild(el('source', { srcset: base + img.webp, type: 'image/webp' }));
@@ -561,7 +566,7 @@
     var visibles = todos.filter(function (e) { return TIPOS[e.tipo] && !(e.requiere === 'reconocimiento_voz' && !Reconocer); });
     var lista = visibles.filter(function (e) { return e.seccion !== 'mas_practica'; });
     var mas = visibles.filter(function (e) { return e.seccion === 'mas_practica'; });
-    var hechos = {}, mejores = {};
+    var hechos = {}, mejores = {}, rondas = {};
     var barra = el('i');
     var txtProg = el('span', { class: 'txt-prog', text: '0 de ' + lista.length });
     var bSon = el('button', { type: 'button', class: 'son', 'aria-pressed': String(sonidoActivo()), 'aria-label': 'Sonidos', text: sonidoActivo() ? '🔊' : '🔇' });
@@ -590,10 +595,13 @@
         el('h3', { id: 'ejh-' + id }, [el('span', { class: 'num', text: num + '.' }), ej.titulo || '']),
         el('p', { class: 'consigna', text: ej.consigna || '' })
       ]);
+      rondas[id] = (rondas[id] || 0) + 1;
       var ultimo = 0;
       var api = {
         listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1 } })); },
         puntos: function (n) { ultimo = n; puntos(id, n); },
+        clave: id + ':' + rondas[id],
+        ronda: rondas[id],
         reiniciar: function () { var nueva = pintar(ej, num, esExtra); caja.replaceWith(nueva); var h = nueva.querySelector('h3'); h.setAttribute('tabindex', '-1'); h.focus(); }
       };
       TIPOS[ej.tipo](caja, ej, L, api);
@@ -617,12 +625,20 @@
     if (bien >= total - 1) return r + ' · Casi todo. Mira las explicaciones.';
     return r + ' · Vuelve al texto y prueba otra vez.';
   }
-  function acciones(caja, comprobar) {
+  function acciones(caja, comprobar, api) {
     var res = el('p', { class: 'resultado', role: 'status' });
     var b = el('button', { type: 'button', class: 'btn comprobar', text: 'Comprobar' });
+    var otra = el('button', { type: 'button', class: 'btn sec peq otra', hidden: true, text: '↻ Otra vez' });
+    if (api) otra.addEventListener('click', api.reiniciar);
     b.addEventListener('click', comprobar);
-    caja.appendChild(el('div', { class: 'acciones' }, [b, res]));
+    caja.appendChild(el('div', { class: 'acciones' }, [b, res, otra]));
+    res.otra = otra; res.comprobar = b;
     return res;
+  }
+  function terminarIntento(res, api) {
+    if (res && res.comprobar) res.comprobar.disabled = true;
+    if (res && res.otra) res.otra.hidden = false;
+    api.listo();
   }
   function pieInstantaneo(caja, api) {
     var res = el('p', { class: 'resultado', role: 'status' });
@@ -670,9 +686,10 @@
   }
   // ejercicio de ítems instantáneos: crea ítems con fabricar(item, i, responder)
   function instantaneo(caja, ej, api, fabricar) {
-    var bien = 0, hechos = 0, total = ej.items.length;
+    var bien = 0, hechos = 0;
+    var listaItems = itemsDe(ej, api), total = listaItems.length;
     var pie;
-    ej.items.forEach(function (it, i) {
+    listaItems.forEach(function (it, i) {
       var nodo = fabricar(it, i, function (ok) {
         hechos++; if (ok) bien++;
         api.puntos(bien);
@@ -745,7 +762,8 @@
 
     dictado: function (caja, ej, L, api) {
       var bots = [], inputs = [];
-      ej.items.forEach(function (it, i) {
+      var listaItems = itemsDe(ej, api);
+      listaItems.forEach(function (it, i) {
         var bv = botonesVoz(it.decir); bots.push(bv);
         var inp = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Dictado ' + (i + 1) });
         inputs.push(inp);
@@ -757,7 +775,7 @@
         var sin = inputs.filter(function (x) { return !x.value.trim(); }).length;
         if (sin) return faltan(res, sin);
         var bien = 0;
-        ej.items.forEach(function (it, i) {
+        listaItems.forEach(function (it, i) {
           var d = caja.querySelector('.dictado[data-i="' + i + '"]'), c = comparar(inputs[i].value, it.respuesta);
           if (c) bien++;
           d.classList.add(c ? 'ok' : 'mal');
@@ -765,15 +783,16 @@
             : fb(c ? 'ok' : 'mal', (c ? '¡Bien! ' : 'Es «' + it.respuesta[0] + '». ') + it.explicacion));
         });
         sonido(bien === ej.items.length);
-        res.textContent = nota(bien, ej.items.length); api.puntos(bien); api.listo();
-      });
+        res.textContent = nota(bien, ej.items.length); api.puntos(bien); terminarIntento(res, api);
+      }, api);
     },
 
     hablar: function (caja, ej, L, api) {
       if (!Reconocer) { caja.hidden = true; return; }
       var logrados = {};
       var idioma = (ej.idioma && !/^es-es$/i.test(ej.idioma)) ? ej.idioma : 'es-US';
-      function logrado(i) { logrados[i] = true; var n = Object.keys(logrados).length; api.puntos(n); if (n === ej.items.length) api.listo(); }
+      var pieHablar, listaItems = itemsDe(ej, api);
+      function logrado(i) { logrados[i] = true; var n = Object.keys(logrados).length; api.puntos(n); if (n === listaItems.length) { if (pieHablar) pieHablar.otra.hidden = false; api.listo(); } }
       // Respuesta libre: cualquier respuesta razonable (unas palabras) vale; después se muestra un modelo.
       function libre(it, i) {
         var min = it.minimo_palabras || 3;
@@ -811,7 +830,7 @@
         });
         return d;
       }
-      ej.items.forEach(function (it, i) {
+      listaItems.forEach(function (it, i) {
         if (it.libre) { caja.appendChild(libre(it, i)); return; }
         var bv = botonesVoz(it.frase);
         var mic = el('button', { type: 'button', class: 'btn mic', text: '🎤 Dilo' });
@@ -842,6 +861,7 @@
         });
         caja.appendChild(d);
       });
+      pieHablar = pieInstantaneo(caja, api);
       caja.appendChild(el('p', { class: 'contador', text: 'El reconocimiento de voz lo hace tu navegador. No se guarda nada en esta página.' }));
     },
 
@@ -893,7 +913,7 @@
           if (seleccion) { seleccion.setAttribute('aria-pressed', 'false'); seleccion = null; fig.classList.remove('esperando'); }
         }
       }
-      barajar(palabras, ej.id).forEach(function (p) {
+      barajar(palabras, claveBaraja(ej, api)).forEach(function (p) {
         var chip = el('button', { type: 'button', class: 'palabra', 'aria-pressed': 'false', text: p.palabra });
         var ini = null, arrastrando = false, fantasma = null, ultimo = 0;
         chip.addEventListener('pointerdown', function (e) {
@@ -947,8 +967,9 @@
     },
 
     relacionar: function (caja, ej, L, api) {
-      var derechas = barajar(ej.pares.map(function (p) { return p.derecha; }), ej.id);
-      ej.pares.forEach(function (p, i) {
+      var pares = (api.ronda > 1) ? barajar(ej.pares, claveBaraja(ej, api)) : ej.pares;
+      var derechas = barajar(pares.map(function (p) { return p.derecha; }), claveBaraja(ej, api));
+      pares.forEach(function (p, i) {
         var id = ej.id + '-s' + i;
         var sel = el('select', { id: id, 'data-i': i }, [el('option', { value: '', text: 'Elige…' })].concat(derechas.map(function (d) { return el('option', { value: d, text: d }); })));
         caja.appendChild(el('div', { class: 'par item', 'data-i': i }, [el('label', { class: 'lado preg', for: id, text: p.izquierda }), sel]));
@@ -967,19 +988,19 @@
         var sin = [].filter.call(sels, function (s) { return !s.value; }).length;
         if (sin) return faltan(res, sin);
         var bien = 0;
-        ej.pares.forEach(function (p, i) {
+        pares.forEach(function (p, i) {
           var row = caja.querySelector('.par[data-i="' + i + '"]'), ok = sels[i].value === p.derecha;
           if (ok) bien++;
           row.classList.add(ok ? 'ok' : 'mal');
           row.appendChild(fb(ok ? 'ok' : 'mal', (ok ? '¡Bien! ' : 'Va con «' + p.derecha + '». ') + p.explicacion));
         });
         sonido(bien === ej.pares.length);
-        res.textContent = nota(bien, ej.pares.length); api.puntos(bien); api.listo();
-      });
+        res.textContent = nota(bien, ej.pares.length); api.puntos(bien); terminarIntento(res, api);
+      }, api);
     },
 
     ordenar: function (caja, ej, L, api) {
-      var orden = barajar(ej.pasos.map(function (_, i) { return i; }), ej.id);
+      var orden = barajar(ej.pasos.map(function (_, i) { return i; }), claveBaraja(ej, api));
       if (orden.every(function (v, i) { return v === i; })) orden.reverse();
       var ol = el('ol', { class: 'orden', 'aria-label': 'Pasos para ordenar' });
       function pintar(foco) {
@@ -1017,22 +1038,23 @@
         var todo = bien === orden.length;
         caja.querySelector('.acciones').before(fb(todo ? 'ok' : 'mal', todo ? '¡Bien! ' + ej.explicacion : 'Hay ' + (orden.length - bien) + ' pasos en otro lugar (marcados en rojo). ' + (ej.pista || 'Vuelve al texto y prueba otra vez.')));
         sonido(todo);
-        res.textContent = nota(bien, orden.length); api.puntos(bien); api.listo();
-      });
+        res.textContent = nota(bien, orden.length); api.puntos(bien); terminarIntento(res, api);
+      }, api);
     },
 
     completar: function (caja, ej, L, api) {
       var ultimo = null;
       var inputs = [];
       if (ej.banco && ej.banco.length) {
-        caja.appendChild(el('div', { class: 'banco', role: 'group', 'aria-label': 'Palabras para usar' }, barajar(ej.banco, ej.id).map(function (w) {
+        caja.appendChild(el('div', { class: 'banco', role: 'group', 'aria-label': 'Palabras para usar' }, barajar(ej.banco, claveBaraja(ej, api)).map(function (w) {
           return el('button', { type: 'button', text: w, 'aria-label': 'Escribir «' + w + '»', onclick: function () {
             var dest = (ultimo && !ultimo.value) ? ultimo : inputs.filter(function (x) { return !x.value; })[0] || ultimo;
             if (dest) { dest.value = w; dest.focus(); }
           } });
         })));
       }
-      ej.items.forEach(function (it, i) {
+      var listaItems = itemsDe(ej, api);
+      listaItems.forEach(function (it, i) {
         var inp = el('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Hueco ' + (i + 1) + ': ' + it.antes + ' … ' + it.despues });
         inp.addEventListener('focus', function () { ultimo = inp; });
         inputs.push(inp);
@@ -1043,7 +1065,7 @@
         var sin = inputs.filter(function (x) { return !x.value.trim(); }).length;
         if (sin) return faltan(res, sin);
         var bien = 0;
-        ej.items.forEach(function (it, i) {
+        listaItems.forEach(function (it, i) {
           var p = caja.querySelector('.hueco[data-i="' + i + '"]'), c = comparar(inputs[i].value, it.respuesta);
           if (c) bien++;
           p.classList.add(c ? 'ok' : 'mal');
@@ -1051,8 +1073,8 @@
             : fb(c ? 'ok' : 'mal', (c ? '¡Bien! ' : 'La palabra es «' + it.respuesta[0] + '». ') + it.explicacion));
         });
         sonido(bien === ej.items.length);
-        res.textContent = nota(bien, ej.items.length); api.puntos(bien); api.listo();
-      });
+        res.textContent = nota(bien, ej.items.length); api.puntos(bien); terminarIntento(res, api);
+      }, api);
     },
 
     reflexion: function (caja, ej, L, api) {
@@ -1076,9 +1098,11 @@
         try { localStorage.setItem(clave, ta.value); } catch (e) {}
       }
       ta.addEventListener('input', act);
-      btn.addEventListener('click', function () { modelo.hidden = false; api.puntos(1); api.listo(); sonido(true); modelo.focus(); });
+      var otra = el('button', { type: 'button', class: 'btn sec peq otra', hidden: true, text: '↻ Otra vez' });
+      otra.addEventListener('click', api.reiniciar);
+      btn.addEventListener('click', function () { modelo.hidden = false; api.puntos(1); api.listo(); sonido(true); modelo.focus(); otra.hidden = false; btn.disabled = true; });
       caja.appendChild(ta); caja.appendChild(cont);
-      caja.appendChild(el('div', { class: 'acciones' }, [btn]));
+      caja.appendChild(el('div', { class: 'acciones' }, [btn, otra]));
       caja.appendChild(modelo);
       act();
     }

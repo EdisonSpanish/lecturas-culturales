@@ -375,9 +375,13 @@
         var e = t.ej[f.ejercicio] || (t.ej[f.ejercicio] = { mejor: 0 });
         e.mejor = Math.max(e.mejor, +f.porcentaje || 0);
       });
-      var prom = Math.round(filas.reduce(function (s, f) { return s + (+f.porcentaje || 0); }, 0) / filas.length);
+      var nEj = 0, sumaMejor = 0;
+      orden.forEach(function (k) {
+        Object.keys(temas[k].ej).forEach(function (i) { nEj++; sumaMejor += temas[k].ej[i].mejor; });
+      });
+      var prom = nEj ? Math.round(sumaMejor / nEj) : 0;
       var h = '<p class="progreso-hola">Hi <b>' + esc(sesion.n) + '</b>! Here is everything you have practised.</p>' +
-        '<ul class="progreso-cifras"><li><b>' + orden.length + '</b> topics</li><li><b>' + filas.length + '</b> exercises done</li><li><b>' + prom + ' %</b> average (first try)</li></ul>' +
+        '<ul class="progreso-cifras"><li><b>' + orden.length + '</b> topics</li><li><b>' + nEj + '</b> exercises done</li><li><b>' + prom + ' %</b> average (first try)</li></ul>' +
         '<h2>Topics</h2><ul class="progreso-temas">';
       orden.slice().reverse().forEach(function (k) {
         var t = temas[k], ids = Object.keys(t.ej), mejor = Math.round(ids.reduce(function (s, i) { return s + t.ej[i].mejor; }, 0) / ids.length);
