@@ -320,6 +320,286 @@
    "pais": "Colombia",
    "respaldo": "portada.png",
    "protegida": true
+  },
+  {
+   "carpeta": "lectura33",
+   "titulo": "¡Pura vida!",
+   "nivel": "A1",
+   "etiqueta": "Una expresión",
+   "miniatura": "portada.webp",
+   "pais": "Costa Rica",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura34",
+   "titulo": "Un barco entre dos océanos",
+   "nivel": "A1",
+   "etiqueta": "Un canal",
+   "miniatura": "portada.webp",
+   "pais": "Panamá",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura35",
+   "titulo": "Una fiesta con merengue",
+   "nivel": "A1",
+   "etiqueta": "Una música y un baile",
+   "miniatura": "portada.webp",
+   "pais": "República Dominicana",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura36",
+   "titulo": "Un teleférico de colores",
+   "nivel": "A1",
+   "etiqueta": "Transporte en la ciudad",
+   "miniatura": "portada.webp",
+   "pais": "Bolivia",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura37",
+   "titulo": "La rana que dice su nombre",
+   "nivel": "A1",
+   "etiqueta": "Un símbolo de la isla",
+   "miniatura": "portada.webp",
+   "pais": "Puerto Rico",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura38",
+   "titulo": "Una arepa para empezar el día",
+   "nivel": "A1",
+   "etiqueta": "Un desayuno",
+   "miniatura": "portada.webp",
+   "pais": "Venezuela",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura39",
+   "titulo": "Un huipil de muchos colores",
+   "nivel": "A1",
+   "etiqueta": "La ropa tradicional",
+   "miniatura": "portada.webp",
+   "pais": "Guatemala",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura40",
+   "titulo": "Tambores en Montevideo",
+   "nivel": "A2",
+   "etiqueta": "Una música afrouruguaya",
+   "miniatura": "portada.webp",
+   "pais": "Uruguay",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura41",
+   "titulo": "¿Quién causa tanta alegría?",
+   "nivel": "A2",
+   "etiqueta": "Una fiesta de diciembre",
+   "miniatura": "portada.webp",
+   "pais": "Nicaragua",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura42",
+   "titulo": "Un domingo de pupusas",
+   "nivel": "A2",
+   "etiqueta": "Un plato nacional",
+   "miniatura": "portada.webp",
+   "pais": "El Salvador",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura43",
+   "titulo": "Una escalera llena de historia",
+   "nivel": "A2",
+   "etiqueta": "Una ciudad maya",
+   "miniatura": "portada.webp",
+   "pais": "Honduras",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura44",
+   "titulo": "Los moai miran hacia la isla",
+   "nivel": "A2",
+   "etiqueta": "Una isla en el Pacífico",
+   "miniatura": "portada.webp",
+   "pais": "Chile",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura45",
+   "titulo": "La voz del hielo",
+   "nivel": "A2",
+   "etiqueta": "Un glaciar",
+   "miniatura": "portada.webp",
+   "pais": "Argentina",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura46",
+   "titulo": "Un almendrón por La Habana",
+   "nivel": "A2",
+   "etiqueta": "Transporte compartido",
+   "miniatura": "portada.webp",
+   "pais": "Cuba",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura47",
+   "titulo": "Un espejo de sal",
+   "nivel": "B1",
+   "etiqueta": "Un paisaje",
+   "miniatura": "portada.webp",
+   "pais": "Bolivia",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura48",
+   "titulo": "Telarañas de hilo blanco",
+   "nivel": "B1",
+   "etiqueta": "Una artesanía",
+   "miniatura": "portada.webp",
+   "pais": "Paraguay",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura49",
+   "titulo": "El agua que cae de una mesa",
+   "nivel": "B1",
+   "etiqueta": "Una maravilla natural",
+   "miniatura": "portada.webp",
+   "pais": "Venezuela",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura50",
+   "titulo": "La mola se cose por capas",
+   "nivel": "B1",
+   "etiqueta": "Arte guna",
+   "miniatura": "portada.webp",
+   "pais": "Panamá",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura51",
+   "titulo": "Aquí manda quien baila",
+   "nivel": "B1",
+   "etiqueta": "Una música afropuertorriqueña",
+   "miniatura": "portada.webp",
+   "pais": "Puerto Rico",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura52",
+   "titulo": "Un cuartel que se volvió museo",
+   "nivel": "B1",
+   "etiqueta": "Un país sin ejército",
+   "miniatura": "portada.webp",
+   "pais": "Costa Rica",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura53",
+   "titulo": "Una piedra del color del mar",
+   "nivel": "B1",
+   "etiqueta": "Una piedra única",
+   "miniatura": "portada.webp",
+   "pais": "República Dominicana",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura54",
+   "titulo": "Los jueves en la plaza",
+   "nivel": "B2",
+   "etiqueta": "Memoria y derechos humanos",
+   "miniatura": "portada.webp",
+   "pais": "Argentina",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura55",
+   "titulo": "La maestra del valle de Elqui",
+   "nivel": "B2",
+   "etiqueta": "Una escritora",
+   "miniatura": "portada.webp",
+   "pais": "Chile",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura56",
+   "titulo": "Tiburones en agua dulce",
+   "nivel": "B2",
+   "etiqueta": "Un lago y su leyenda",
+   "miniatura": "portada.webp",
+   "pais": "Nicaragua",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura57",
+   "titulo": "Hechos de maíz",
+   "nivel": "B2",
+   "etiqueta": "Un libro sagrado",
+   "miniatura": "portada.webp",
+   "pais": "Guatemala",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura58",
+   "titulo": "Tambores en Punta Gorda",
+   "nivel": "B2",
+   "etiqueta": "Un pueblo afroindígena",
+   "miniatura": "portada.webp",
+   "pais": "Honduras",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura59",
+   "titulo": "Una cena que nunca se sirvió",
+   "nivel": "B2",
+   "etiqueta": "Arqueología",
+   "miniatura": "portada.webp",
+   "pais": "El Salvador",
+   "respaldo": "portada.png",
+   "protegida": true
+  },
+  {
+   "carpeta": "lectura60",
+   "titulo": "El tango también es oriental",
+   "nivel": "B2",
+   "etiqueta": "Música y patrimonio compartido",
+   "miniatura": "portada.webp",
+   "pais": "Uruguay",
+   "respaldo": "portada.png",
+   "protegida": true
   }
  ]
 }
