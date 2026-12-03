@@ -43,6 +43,108 @@
     return String(s || '').toLowerCase().replace(/[¡!¿?.,;:«»"“”'’()]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function sinTildes(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
+  // Cifras y números en palabras al mismo valor (voz: «2» = «dos»). No se usa al escribir.
+  var UNID = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9 };
+  var DIEZ29 = { diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29 };
+  var DECENAS = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90 };
+  var CENTENAS = { cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600, seiscientas: 600, setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900 };
+  var ORDINALES = { primer: 1, primero: 1, primera: 1, primeros: 1, primeras: 1, segundo: 2, segunda: 2, segundos: 2, segundas: 2, tercer: 3, tercero: 3, tercera: 3, terceros: 3, terceras: 3, cuarto: 4, cuarta: 4, cuartos: 4, cuartas: 4, quinto: 5, quinta: 5, quintos: 5, quintas: 5, sexto: 6, sexta: 6, sextos: 6, sextas: 6, septimo: 7, septima: 7, septimos: 7, septimas: 7, octavo: 8, octava: 8, octavos: 8, octavas: 8, noveno: 9, novena: 9, novenos: 9, novenas: 9, decimo: 10, decima: 10, decimos: 10, decimas: 10, undecimo: 11, undecima: 11, duodecimo: 12, duodecima: 12, decimotercero: 13, decimotercera: 13, decimocuarto: 14, decimocuarta: 14, decimoquinto: 15, decimoquinta: 15, decimosexto: 16, decimosexta: 16, decimoseptimo: 17, decimoseptima: 17, decimoctavo: 18, decimoctava: 18, decimonoveno: 19, decimonovena: 19, vigesimo: 20, vigesima: 20, trigesimo: 30, trigesima: 30, cuadragesimo: 40, cuadragesima: 40, quincuagesimo: 50, quincuagesima: 50, sexagesimo: 60, sexagesima: 60, septuagesimo: 70, septuagesima: 70, octogesimo: 80, octogesima: 80, nonagesimo: 90, nonagesima: 90, centesimo: 100, centesima: 100 };
+  function esDigito(t) { return /^\d+$/.test(t); }
+  function esOrdinalCifra(t) { return /^\d+º$/.test(t); }
+  function leerHasta99(toks, i) {
+    if (i >= toks.length) return null;
+    var t = toks[i];
+    if (esDigito(t) && +t <= 99) return [+t, i + 1];
+    if (Object.prototype.hasOwnProperty.call(DIEZ29, t)) {
+      if (t === 'veinte' && toks[i + 1] === 'y' && Object.prototype.hasOwnProperty.call(UNID, toks[i + 2]) && toks[i + 2] !== 'cero') return [20 + UNID[toks[i + 2]], i + 3];
+      return [DIEZ29[t], i + 1];
+    }
+    if (Object.prototype.hasOwnProperty.call(DECENAS, t)) {
+      if (toks[i + 1] === 'y' && Object.prototype.hasOwnProperty.call(UNID, toks[i + 2]) && toks[i + 2] !== 'cero') return [DECENAS[t] + UNID[toks[i + 2]], i + 3];
+      return [DECENAS[t], i + 1];
+    }
+    if (Object.prototype.hasOwnProperty.call(UNID, t)) return [UNID[t], i + 1];
+    return null;
+  }
+  function leerHasta999(toks, i) {
+    if (i >= toks.length) return null;
+    var t = toks[i];
+    if (esDigito(t) && +t <= 999) return [+t, i + 1];
+    if (Object.prototype.hasOwnProperty.call(CENTENAS, t)) {
+      var c = CENTENAS[t], j = i + 1;
+      if (t === 'cien' && toks[j] !== 'mil' && toks[j] !== 'millon' && toks[j] !== 'millones') return [100, j];
+      var r = leerHasta99(toks, j);
+      if (r) return [c + r[0], r[1]];
+      return [c, j];
+    }
+    return leerHasta99(toks, i);
+  }
+  function leerNumero(toks, i) {
+    if (i >= toks.length) return null;
+    if (esDigito(toks[i]) && +toks[i] >= 1000) return [+toks[i], i + 1];
+    var acc, j, a, b, c, d, e, f;
+    if (toks[i] === 'millon' || toks[i] === 'millones') { acc = 1000000; j = i + 1; }
+    else {
+      a = leerHasta999(toks, i);
+      if (a && (toks[a[1]] === 'millon' || toks[a[1]] === 'millones')) { acc = a[0] * 1000000; j = a[1] + 1; }
+      else acc = null;
+    }
+    if (acc != null) {
+      if (toks[j] === 'y') j++;
+      b = leerHasta999(toks, j);
+      if (b && toks[b[1]] === 'mil') {
+        acc += b[0] * 1000; j = b[1] + 1;
+        if (toks[j] === 'y') j++;
+        c = leerHasta999(toks, j); if (c) { acc += c[0]; j = c[1]; }
+      } else if (toks[j] === 'mil') {
+        acc += 1000; j++;
+        if (toks[j] === 'y') j++;
+        d = leerHasta999(toks, j); if (d) { acc += d[0]; j = d[1]; }
+      } else if (b) { acc += b[0]; j = b[1]; }
+      return [acc, j];
+    }
+    if (toks[i] === 'mil') {
+      acc = 1000; j = i + 1;
+      if (toks[j] === 'y') j++;
+      e = leerHasta999(toks, j); if (e) { acc += e[0]; j = e[1]; }
+      return [acc, j];
+    }
+    e = leerHasta999(toks, i);
+    if (!e) return null;
+    if (toks[e[1]] === 'mil') {
+      acc = e[0] * 1000; j = e[1] + 1;
+      if (toks[j] === 'y') j++;
+      f = leerHasta999(toks, j); if (f) { acc += f[0]; j = f[1]; }
+      return [acc, j];
+    }
+    return e;
+  }
+  function leerOrdinal(toks, i) {
+    if (i >= toks.length) return null;
+    if (esOrdinalCifra(toks[i])) return [parseInt(toks[i], 10), i + 1];
+    var t = toks[i];
+    if (!Object.prototype.hasOwnProperty.call(ORDINALES, t)) return null;
+    var n = ORDINALES[t], j = i + 1;
+    if ((t === 'vigesimo' || t === 'vigesima') && Object.prototype.hasOwnProperty.call(ORDINALES, toks[j]) && ORDINALES[toks[j]] <= 9) return [20 + ORDINALES[toks[j]], j + 1];
+    return [n, j];
+  }
+  function normCifras(s) {
+    s = String(s || '');
+    s = s.replace(/(\d+)\s*\.?\s*([ºª°])/g, function (_, n) { return n + 'º'; });
+    s = s.replace(/(\d+)\.?(er|ro|do|to|mo|vo|no|ra|da|ta|ma|va|na|o|a)\b/gi, function (_, n) { return n + 'º'; });
+    s = sinTildes(norm(s));
+    var toks = s.split(' ').filter(Boolean), out = [], i = 0;
+    while (i < toks.length) {
+      var o = leerOrdinal(toks, i);
+      if (o) { out.push(String(o[0]) + 'º'); i = o[1]; continue; }
+      var n = leerNumero(toks, i);
+      if (n) { out.push(String(n[0])); i = n[1]; continue; }
+      out.push(toks[i]); i++;
+    }
+    return out.join(' ');
+  }
+
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   // barajado determinista (mismo orden en cada carga, para pruebas reproducibles)
   function semilla(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1173,13 +1275,13 @@
   }
   // parecido entre palabras (cada palabra del modelo debe aparecer, con pequeñas diferencias)
   function parecidoPalabras(oido, modelo) {
-    var o = sinTildes(norm(oido)).split(' '), m = sinTildes(norm(modelo)).split(' ');
+    var o = normCifras(oido).split(' ').filter(Boolean), m = normCifras(modelo).split(' ').filter(Boolean);
     var hits = m.filter(function (w) { return o.some(function (x) { return parecido(x, w) >= 0.75; }); }).length;
     return hits / m.length;
   }
-  // parecido entre dos frases (0–1), sin tildes ni puntuación
+  // parecido entre dos frases (0–1), sin tildes ni puntuación; «2» y «dos» cuentan igual
   function parecido(a, b) {
-    a = sinTildes(norm(a)); b = sinTildes(norm(b));
+    a = normCifras(a); b = normCifras(b);
     if (!a || !b) return 0;
     if (a === b) return 1;
     var m = a.length, n = b.length, d = [], i, j;
