@@ -872,6 +872,9 @@
       var palabras = ej.zonas.map(function (z) { return { palabra: z.palabra, explicacion: z.explicacion }; }).concat(ej.distractores || []);
       var bandeja = el('div', { class: 'bandeja', role: 'group', 'aria-label': 'Palabras' });
       var seleccion = null, intentos = {}, bien = 0, hechas = 0;
+      // Un solo arrastre a la vez. El fantasma vive en document.body, así que hay que
+      // quitarlo siempre: si no, al borrar el chip (colocarlo o reiniciar) se queda flotando.
+      var arrastre = { ini: null, chip: null, fantasma: null, arrastrando: false, ultimo: 0, pointerId: null, cerrando: false };
       ej.zonas.forEach(function (z, i) {
         var b = el('button', { type: 'button', class: 'zona', 'data-i': i, style: 'left:' + z.x + '%;top:' + z.y + '%', 'aria-label': 'Lugar ' + (i + 1) + ' en la imagen' }, [el('span', { class: 'n', text: String(i + 1) })]);
         alTocar(b, function () { if (seleccion) colocar(seleccion, b); });
@@ -883,7 +886,37 @@
         if (seleccion) { seleccion.setAttribute('aria-pressed', 'true'); decir('Elegiste «' + chip.textContent + '». Ahora toca un lugar en la imagen.'); }
         fig.classList.toggle('esperando', !!seleccion);
       }
+      function viva() { return caja.isConnected; }
+      function quitarFantasmas() {
+        if (arrastre.fantasma) { try { arrastre.fantasma.remove(); } catch (e) {} arrastre.fantasma = null; }
+        document.querySelectorAll('.palabra.fantasma').forEach(function (n) { n.remove(); });
+        if (arrastre.chip) arrastre.chip.classList.remove('levantada');
+        fig.querySelectorAll('.zona.encima').forEach(function (zb) { zb.classList.remove('encima'); });
+        arrastre.arrastrando = false;
+      }
+      function terminarArrastre(e, soltar) {
+        if (arrastre.cerrando) return;
+        if (!arrastre.ini) { quitarFantasmas(); return; }
+        if (e && e.pointerId != null && arrastre.pointerId != null && e.pointerId !== arrastre.pointerId) return;
+        arrastre.cerrando = true;
+        var chip = arrastre.chip, estaba = arrastre.arrastrando, pid = arrastre.pointerId;
+        var x = e ? e.clientX : 0, y = e ? e.clientY : 0;
+        quitarFantasmas();
+        arrastre.ini = null; arrastre.chip = null; arrastre.pointerId = null; arrastre.arrastrando = false;
+        if (chip && pid != null) { try { chip.releasePointerCapture(pid); } catch (x) {} }
+        try {
+          if (estaba) {
+            arrastre.ultimo = Date.now();
+            var destino = soltar ? zonaEn(x, y) : null;
+            if (destino && chip && document.body.contains(chip)) colocar(chip, destino);
+          } else if (soltar && chip && document.body.contains(chip) && e && e.pointerType && e.pointerType !== 'mouse') {
+            arrastre.ultimo = Date.now();
+            elegir(chip);
+          }
+        } finally { arrastre.cerrando = false; }
+      }
       function colocar(chip, zonaBtn) {
+        terminarArrastre(null, false);
         var z = ej.zonas[+zonaBtn.dataset.i];
         if (zonaBtn.classList.contains('ok')) return;
         var w = chip.textContent;
@@ -901,6 +934,7 @@
           leyenda.appendChild(el('li', {}, [el('b', { text: (+zonaBtn.dataset.i + 1) + ' ' }), z.palabra + ' ✓']));
           animar(zonaBtn, 'pop'); sonido(true); api.puntos(bien);
           if (hechas === ej.zonas.length) {
+            quitarFantasmas();
             pie.textContent = 'Al primer intento: ' + nota(bien, ej.zonas.length);
             bandeja.querySelectorAll('.palabra').forEach(function (c) { c.disabled = true; });
             otra.hidden = false; api.listo();
@@ -913,42 +947,60 @@
           if (seleccion) { seleccion.setAttribute('aria-pressed', 'false'); seleccion = null; fig.classList.remove('esperando'); }
         }
       }
+      function onMove(e) {
+        if (!viva() || !arrastre.ini || e.pointerId !== arrastre.pointerId) return;
+        var chip = arrastre.chip;
+        if (!chip || chip.disabled) { terminarArrastre(e, false); return; }
+        if (!arrastre.arrastrando && Math.abs(e.clientX - arrastre.ini.x) + Math.abs(e.clientY - arrastre.ini.y) > 8) {
+          if (arrastre.fantasma) { try { arrastre.fantasma.remove(); } catch (err) {} arrastre.fantasma = null; }
+          document.querySelectorAll('.palabra.fantasma').forEach(function (n) { n.remove(); });
+          arrastre.arrastrando = true;
+          arrastre.fantasma = el('span', { class: 'palabra fantasma', 'aria-hidden': 'true', text: chip.textContent });
+          document.body.appendChild(arrastre.fantasma); chip.classList.add('levantada');
+        }
+        if (arrastre.arrastrando && arrastre.fantasma) {
+          arrastre.fantasma.style.left = e.clientX + 'px'; arrastre.fantasma.style.top = e.clientY + 'px';
+          fig.querySelectorAll('.zona').forEach(function (zb) { zb.classList.remove('encima'); });
+          var deb = zonaEn(e.clientX, e.clientY); if (deb) deb.classList.add('encima');
+        }
+      }
+      function onDocUp(e) { if (!viva()) { soltarEscucha(); quitarFantasmas(); return; } terminarArrastre(e, true); }
+      function onDocCancel(e) { if (!viva()) { soltarEscucha(); quitarFantasmas(); return; } terminarArrastre(e, false); }
+      function onBlur() { if (!viva()) soltarEscucha(); terminarArrastre(null, false); }
+      function onVis() { if (document.hidden) onBlur(); }
+      function soltarEscucha() {
+        document.removeEventListener('pointerup', onDocUp, true);
+        document.removeEventListener('pointercancel', onDocCancel, true);
+        document.removeEventListener('lostpointercapture', onDocCancel, true);
+        document.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('blur', onBlur);
+        document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('pagehide', onBlur);
+      }
+      document.addEventListener('pointerup', onDocUp, true);
+      document.addEventListener('pointercancel', onDocCancel, true);
+      document.addEventListener('lostpointercapture', onDocCancel, true);
+      document.addEventListener('pointermove', onMove, true);
+      window.addEventListener('blur', onBlur);
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('pagehide', onBlur);
+      var _reiniciar = api.reiniciar;
+      api.reiniciar = function () { terminarArrastre(null, false); quitarFantasmas(); soltarEscucha(); _reiniciar(); };
       barajar(palabras, claveBaraja(ej, api)).forEach(function (p) {
         var chip = el('button', { type: 'button', class: 'palabra', 'aria-pressed': 'false', text: p.palabra });
-        var ini = null, arrastrando = false, fantasma = null, ultimo = 0;
         chip.addEventListener('pointerdown', function (e) {
           if (e.button > 0 || chip.disabled) return;
-          ini = { x: e.clientX, y: e.clientY, id: e.pointerId }; arrastrando = false;
+          if (arrastre.ini) terminarArrastre(e, false);
+          arrastre.ini = { x: e.clientX, y: e.clientY };
+          arrastre.chip = chip; arrastre.pointerId = e.pointerId; arrastre.arrastrando = false;
           try { chip.setPointerCapture(e.pointerId); } catch (x) {}
         });
-        chip.addEventListener('pointermove', function (e) {
-          if (!ini || e.pointerId !== ini.id) return;
-          if (!arrastrando && Math.abs(e.clientX - ini.x) + Math.abs(e.clientY - ini.y) > 8) {
-            arrastrando = true;
-            fantasma = el('span', { class: 'palabra fantasma', 'aria-hidden': 'true', text: p.palabra });
-            document.body.appendChild(fantasma); chip.classList.add('levantada');
-          }
-          if (arrastrando) {
-            fantasma.style.left = e.clientX + 'px'; fantasma.style.top = e.clientY + 'px';
-            fig.querySelectorAll('.zona').forEach(function (zb) { zb.classList.remove('encima'); });
-            var deb = zonaEn(e.clientX, e.clientY); if (deb) deb.classList.add('encima');
-          }
-        });
-        function terminar(e, soltar) {
-          if (!ini) return;
-          if (arrastrando) {
-            fantasma.remove(); fantasma = null; chip.classList.remove('levantada');
-            fig.querySelectorAll('.zona').forEach(function (zb) { zb.classList.remove('encima'); });
-            ultimo = Date.now();
-            var destino = soltar ? zonaEn(e.clientX, e.clientY) : null;
-            if (destino) colocar(chip, destino);
-          }
-          else if (soltar && e.pointerType && e.pointerType !== 'mouse') { ultimo = Date.now(); elegir(chip); }
-          ini = null; arrastrando = false;
-        }
-        chip.addEventListener('pointerup', function (e) { terminar(e, true); });
-        chip.addEventListener('pointercancel', function (e) { terminar(e, false); });
-        chip.addEventListener('click', function () { if (Date.now() - ultimo < 700) return; elegir(chip); });
+        chip.addEventListener('pointermove', onMove);
+        chip.addEventListener('pointerup', function (e) { terminarArrastre(e, true); });
+        chip.addEventListener('pointercancel', function (e) { terminarArrastre(e, false); });
+        chip.addEventListener('lostpointercapture', function (e) { terminarArrastre(e, false); });
+        chip.addEventListener('click', function () { if (Date.now() - arrastre.ultimo < 700) return; elegir(chip); });
+        chip.addEventListener('dragstart', function (e) { e.preventDefault(); });
         bandeja.appendChild(chip);
       });
       function zonaEn(x, y) {
