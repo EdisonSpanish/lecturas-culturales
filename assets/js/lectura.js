@@ -668,6 +668,8 @@
     var visibles = todos.filter(function (e) { return TIPOS[e.tipo] && !(e.requiere === 'reconocimiento_voz' && !Reconocer); });
     var lista = visibles.filter(function (e) { return e.seccion !== 'mas_practica'; });
     var mas = visibles.filter(function (e) { return e.seccion === 'mas_practica'; });
+    var principales = todos.filter(function (e) { return e.seccion !== 'mas_practica'; });
+    function numCanonico(ej) { var i = principales.indexOf(ej); return i >= 0 ? i + 1 : 0; }
     var hechos = {}, mejores = {}, rondas = {};
     var barra = el('i');
     var txtProg = el('span', { class: 'txt-prog', text: '0 de ' + lista.length });
@@ -700,7 +702,7 @@
       rondas[id] = (rondas[id] || 0) + 1;
       var ultimo = 0;
       var api = {
-        listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1 } })); },
+        listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: numCanonico(ej) || num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1 } })); },
         puntos: function (n) { ultimo = n; puntos(id, n); },
         clave: id + ':' + rondas[id],
         ronda: rondas[id],
