@@ -233,7 +233,7 @@
     main.innerHTML = '';
     main.appendChild(el('div', { class: 'bloque acceso-gate', lang: 'en' }, [
       el('p', { class: 'acceso-icono', text: '🔒' }),
-      el('h2', {}, ['Included for Edison Spanish students · ', el('a', { href: 'https://www.edisonspanish.com/', text: 'Book a trial class' })]),
+      el('h2', {}, ['Included for Edison Spanish students · ', el('a', { href: 'https://www.edisonspanish.com/#section-5b0a4ba521825', text: 'Book a trial class' })]),
       el('p', {}, [el('a', { href: '#acceso', 'data-acceso-abrir': '', text: 'Already a student? Log in' })])
     ]));
     document.addEventListener('acceso:entrada', function () { location.reload(); }, { once: true });
