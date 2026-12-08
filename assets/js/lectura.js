@@ -577,24 +577,39 @@
 
   /* ---------- ejercicios ---------- */
 
-  /* --- sonido (opcional, Web Audio, sin archivos) --- */
-  var ctxAudio = null;
-  function sonidoActivo() { try { return localStorage.getItem('lecturas:sonido') !== 'off'; } catch (e) { return true; } }
+  /* sonidos-ejercicios v1 */
+  var SON_CLAVE = 'lecturas:sonido', sonCtx = null;
+  function sonidoActivo() { try { return localStorage.getItem(SON_CLAVE) !== 'off'; } catch (e) { return true; } }
+  // correcto: arpegio ascendente suave (do–mi–sol–do); incorrecto: dos notas graves y cortas, sin estridencia
   function sonido(ok) {
     if (!sonidoActivo()) return;
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ctxAudio = ctxAudio || new AC();
-      var t = ctxAudio.currentTime;
-      (ok ? [660, 880] : [220]).forEach(function (f, i) {
-        var o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t + i * 0.09);
-        g.gain.exponentialRampToValueAtTime(0.12, t + i * 0.09 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.18);
-        o.connect(g); g.connect(ctxAudio.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.2);
+      sonCtx = sonCtx || new AC();
+      if (sonCtx.state === 'suspended' && sonCtx.resume) sonCtx.resume();
+      var t0 = sonCtx.currentTime + 0.02, sal = sonCtx.createGain();
+      sal.gain.value = ok ? 0.20 : 0.16; sal.connect(sonCtx.destination);
+      var notas = ok ? [[523.25, 0, 0.32], [659.25, 0.07, 0.32], [783.99, 0.14, 0.34], [1046.5, 0.21, 0.5]]
+                     : [[246.94, 0, 0.2], [196.00, 0.13, 0.34]];
+      notas.forEach(function (n) {
+        [['sine', 1], ['triangle', ok ? 0.25 : 0.35]].forEach(function (capa) {
+          var o = sonCtx.createOscillator(), g = sonCtx.createGain(), t = t0 + n[1];
+          o.type = capa[0]; o.frequency.setValueAtTime(n[0], t);
+          if (!ok) o.frequency.exponentialRampToValueAtTime(n[0] * 0.94, t + n[2]);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(capa[1], t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + n[2]);
+          o.connect(g); g.connect(sal); o.start(t); o.stop(t + n[2] + 0.05);
+        });
       });
     } catch (e) {}
+  }
+  function cambiarSonido(b) {
+    var on = !sonidoActivo();
+    try { localStorage.setItem(SON_CLAVE, on ? 'on' : 'off'); } catch (e) {}
+    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '🔊' : '🔇';
+    b.title = on ? 'Sound effects: on (tap to mute)' : 'Sound effects: off (tap to turn on)';
+    if (on) sonido(true);
   }
   function animar(n, cls) { if (!n) return; n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); }
 
@@ -673,12 +688,8 @@
     var hechos = {}, mejores = {}, rondas = {};
     var barra = el('i');
     var txtProg = el('span', { class: 'txt-prog', text: '0 de ' + lista.length });
-    var bSon = el('button', { type: 'button', class: 'son', 'aria-pressed': String(sonidoActivo()), 'aria-label': 'Sonidos', text: sonidoActivo() ? '🔊' : '🔇' });
-    bSon.addEventListener('click', function () {
-      var on = !sonidoActivo();
-      try { localStorage.setItem('lecturas:sonido', on ? 'on' : 'off'); } catch (e) {}
-      bSon.setAttribute('aria-pressed', String(on)); bSon.textContent = on ? '🔊' : '🔇';
-    });
+    var bSon = el('button', { type: 'button', class: 'son', 'aria-pressed': String(sonidoActivo()), 'aria-label': 'Sound effects', title: sonidoActivo() ? 'Sound effects: on (tap to mute)' : 'Sound effects: off (tap to turn on)', text: sonidoActivo() ? '🔊' : '🔇' });
+    bSon.addEventListener('click', function () { cambiarSonido(bSon); });
     var sec = el('section', { class: 'bloque', 'aria-labelledby': 'h-ej', id: 'ejercicios' }, [
       el('h2', { id: 'h-ej' }, [el('span', { class: 'ico', 'aria-hidden': 'true', text: '✏️' }), 'Ahora, practica']),
       el('div', { class: 'progreso' }, [el('div', { class: 'barra-prog', 'aria-hidden': 'true' }, [barra]), txtProg, bSon])
