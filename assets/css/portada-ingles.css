@@ -24,3 +24,7 @@ html:not(.acceso-alumno) .progreso-aviso{display:none!important}
 .muestra-lectura figcaption{margin-top:.4rem;font-size:.95rem;color:var(--suave,#4c5d6b)}
 .muestra-texto{margin:0 0 1.25rem}
 .portada-hero .portada-cta{justify-content:flex-start}
+
+/* enlace a /novelas/ en la portada (2026-12-25) */
+.portada-novelas .explicacion p{margin:.2rem 0}
+.portada-novelas a{font-weight:700}
