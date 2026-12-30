@@ -711,10 +711,14 @@
         el('p', { class: 'consigna', text: ej.consigna || '' })
       ]);
       rondas[id] = (rondas[id] || 0) + 1;
-      var ultimo = 0;
+      (ej.items || []).forEach(function (it, idx) { if (it && typeof it === 'object' && !it._n) it._n = idx + 1; });
+      (ej.pares || []).forEach(function (it, idx) { if (it && typeof it === 'object' && !it._n) it._n = idx + 1; });
+      var ultimo = 0, errores = [];
       var api = {
-        listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: numCanonico(ej) || num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1 } })); },
+        listo: function () { hecho(id, esExtra); document.dispatchEvent(new CustomEvent('ejercicio:terminado', { detail: { ejercicio: id, titulo: ej.titulo || '', numero: numCanonico(ej) || num, aciertos: ultimo, total: (ej.items && ej.items.length) || (ej.pares && ej.pares.length) || (ej.pasos && ej.pasos.length) || (ej.zonas && ej.zonas.length) || 1, detalles: (function () { try { if (typeof formatearErrores !== 'function') return ''; var s = formatearErrores(errores); return s == null ? '' : s; } catch (e) { return ''; } })() } })); },
         puntos: function (n) { ultimo = n; puntos(id, n); },
+        error: function (e) { if (e) errores.push(e); },
+        limpiarErrores: function () { errores = []; },
         clave: id + ':' + rondas[id],
         ronda: rondas[id],
         reiniciar: function () { var nueva = pintar(ej, num, esExtra); caja.replaceWith(nueva); var h = nueva.querySelector('h3'); h.setAttribute('tabindex', '-1'); h.focus(); }
@@ -732,6 +736,53 @@
   }
 
   /* --- piezas comunes --- */
+  /* ---------- registro de errores para «Progreso web» (máx. 500 chars, JSON válido) ---------- */
+  function limpiarTxtErr(s, max) {
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return max && t.length > max ? t.slice(0, Math.max(1, max - 1)) + '…' : t;
+  }
+  function formatearErrores(lista, prefijo) {
+    try {
+      var MAX = 500;
+      var pre = prefijo ? limpiarTxtErr(prefijo) : '';
+      var arr = Array.isArray(lista) ? lista.filter(Boolean) : [];
+      function obj(it, lim) {
+        return {
+          n: typeof it.n === 'number' ? it.n : (+it.n || 0),
+          pregunta: limpiarTxtErr(it.pregunta, lim[0]) || '(sin enunciado)',
+          respuesta: limpiarTxtErr(it.respuesta, lim[1]) || '(sin respuesta)',
+          correcta: limpiarTxtErr(it.correcta, lim[2]) || '(sin dato)'
+        };
+      }
+      if (!arr.length) {
+        var sin = pre ? (pre + ' | sin errores') : 'sin errores';
+        return sin.length <= MAX ? sin : limpiarTxtErr(pre, MAX - 14) + ' | sin errores';
+      }
+      var sep = pre ? ' | errores: ' : 'errores: ';
+      var reserva = 150;
+      if (pre && pre.length + sep.length + reserva > MAX) pre = limpiarTxtErr(pre, Math.max(24, MAX - sep.length - reserva));
+      var base = pre + sep;
+      var niveles = [[90, 50, 50], [65, 40, 40]];
+      for (var k = 0; k < niveles.length; k++) {
+        var todo = arr.map(function (it) { return obj(it, niveles[k]); });
+        var cand = base + JSON.stringify(todo);
+        if (cand.length <= MAX) return cand;
+      }
+      var packed = [];
+      for (var i = 0; i < arr.length; i++) {
+        var next = packed.concat([obj(arr[i], niveles[1])]);
+        if ((base + JSON.stringify(next)).length <= MAX) packed = next;
+        else break;
+      }
+      if (!packed.length) {
+        var uno = [obj(arr[0], [48, 28, 28])];
+        if ((base + JSON.stringify(uno)).length <= MAX) packed = uno;
+        else packed = [obj(arr[0], [28, 18, 18])];
+      }
+      return base + JSON.stringify(packed);
+    } catch (e) { return null; }
+  }
+
   function fb(tipo, texto) { return el('p', { class: 'fb ' + tipo, text: texto }); }
   function limpiar(caja) { caja.querySelectorAll('.fb:not(.aviso-voz)').forEach(function (n) { n.remove(); }); caja.querySelectorAll('.ok,.mal').forEach(function (n) { n.classList.remove('ok', 'mal'); }); }
   function nota(bien, total) {
@@ -795,7 +846,8 @@
       item.appendChild(fb(ok ? 'ok' : 'mal', ok ? explicacionOK : explicacionMal));
       animar(ok ? cont.children[v] : item, ok ? 'pop' : 'shake');
       sonido(ok);
-      alResponder(ok);
+      var txtOp = function (x) { return x && typeof x === 'object' ? (x.texto || x.alt || '') : String(x == null ? '' : x); };
+      alResponder(ok, txtOp(opciones[v]), txtOp(opciones[correcta]));
     });
     return cont;
   }
@@ -805,8 +857,8 @@
     var listaItems = itemsDe(ej, api), total = listaItems.length;
     var pie;
     listaItems.forEach(function (it, i) {
-      var nodo = fabricar(it, i, function (ok) {
-        hechos++; if (ok) bien++;
+      var nodo = fabricar(it, i, function (ok, resp, corr) {
+        hechos++; if (ok) bien++; else api.error({ n: it._n || (i + 1), pregunta: (it.decir ? '[audio] ' + it.decir : '') || it.pregunta || it.situacion || it.afirmacion || it.texto || '', respuesta: resp, correcta: corr });
         api.puntos(bien);
         if (hechos === total) { pie.res.textContent = nota(bien, total); pie.otra.hidden = false; api.listo(); }
         else pie.res.textContent = bien + ' de ' + hechos + ' · sigue…';
@@ -889,10 +941,10 @@
         limpiar(caja);
         var sin = inputs.filter(function (x) { return !x.value.trim(); }).length;
         if (sin) return faltan(res, sin);
-        var bien = 0;
+        var bien = 0; api.limpiarErrores();
         listaItems.forEach(function (it, i) {
           var d = caja.querySelector('.dictado[data-i="' + i + '"]'), c = comparar(inputs[i].value, it.respuesta);
-          if (c) bien++;
+          if (c) bien++; else api.error({ n: it._n || (i + 1), pregunta: '[audio] ' + (it.decir || it.pista || ''), respuesta: inputs[i].value.trim(), correcta: it.respuesta[0] });
           d.classList.add(c ? 'ok' : 'mal');
           d.appendChild(c && c !== 'ok' ? fb('nota', '¡Correcto! Un detalle: se escribe «' + c.casi + '», ' + c.motivo + '. ' + it.explicacion)
             : fb(c ? 'ok' : 'mal', (c ? '¡Bien! ' : 'Es «' + it.respuesta[0] + '». ') + it.explicacion));
@@ -1055,6 +1107,7 @@
             otra.hidden = false; api.listo();
           }
         } else {
+          if (intentos[zonaBtn.dataset.i] === 1) api.error({ n: +zonaBtn.dataset.i + 1, pregunta: '[imagen] Zona ' + (+zonaBtn.dataset.i + 1), respuesta: w, correcta: z.palabra });
           var p = palabras.filter(function (x) { return x.palabra === w; })[0];
           var esDistractor = (ej.distractores || []).some(function (d) { return d.palabra === w; });
           salida.appendChild(fb('mal', esDistractor ? 'No. ' + p.explicacion : 'Ahí no está «' + w + '». Pista: ' + p.explicacion));
@@ -1154,10 +1207,10 @@
         var sels = caja.querySelectorAll('select');
         var sin = [].filter.call(sels, function (s) { return !s.value; }).length;
         if (sin) return faltan(res, sin);
-        var bien = 0;
+        var bien = 0; api.limpiarErrores();
         pares.forEach(function (p, i) {
           var row = caja.querySelector('.par[data-i="' + i + '"]'), ok = sels[i].value === p.derecha;
-          if (ok) bien++;
+          if (ok) bien++; else api.error({ n: p._n || (i + 1), pregunta: p.izquierda, respuesta: sels[i].value, correcta: p.derecha });
           row.classList.add(ok ? 'ok' : 'mal');
           row.appendChild(fb(ok ? 'ok' : 'mal', (ok ? '¡Bien! ' : 'Va con «' + p.derecha + '». ') + p.explicacion));
         });
@@ -1197,9 +1250,9 @@
       pintar();
       var res = acciones(caja, function () {
         limpiar(caja);
-        var bien = 0;
+        var bien = 0; api.limpiarErrores();
         [].forEach.call(ol.children, function (li, pos) {
-          var ok = +li.getAttribute('data-k') === pos; if (ok) bien++;
+          var kVal = +li.getAttribute('data-k'), ok = kVal === pos; if (ok) bien++; else api.error({ n: pos + 1, pregunta: 'Posición ' + (pos + 1) + ' de ' + orden.length, respuesta: ej.pasos[kVal], correcta: ej.pasos[pos] });
           li.classList.add(ok ? 'ok' : 'mal');
         });
         var todo = bien === orden.length;
@@ -1231,10 +1284,10 @@
         limpiar(caja);
         var sin = inputs.filter(function (x) { return !x.value.trim(); }).length;
         if (sin) return faltan(res, sin);
-        var bien = 0;
+        var bien = 0; api.limpiarErrores();
         listaItems.forEach(function (it, i) {
           var p = caja.querySelector('.hueco[data-i="' + i + '"]'), c = comparar(inputs[i].value, it.respuesta);
-          if (c) bien++;
+          if (c) bien++; else api.error({ n: it._n || (i + 1), pregunta: it.antes + ' ___ ' + it.despues, respuesta: inputs[i].value.trim(), correcta: it.respuesta[0] });
           p.classList.add(c ? 'ok' : 'mal');
           p.appendChild(c && c !== 'ok' ? fb('nota', '¡Correcto! Un detalle: se escribe «' + c.casi + '», ' + c.motivo + '. ' + it.explicacion)
             : fb(c ? 'ok' : 'mal', (c ? '¡Bien! ' : 'La palabra es «' + it.respuesta[0] + '». ') + it.explicacion));
